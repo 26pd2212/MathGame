@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>경우의 수 마스터하기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* 레이아웃: 가운데 한 줄 앱. 두 장의 카드(A 파랑 / B 주황)가 VS 배지를 사이에 두고 마주 보는 구조 */
+:root {
+  --bg: #f2f4fb;
+  --surface: #ffffff;
+  --fg: #1a2040;
+  --muted: #566086;
+  --line: #d7dcf0;
+  --a: #3556d8;
+  --a-soft: #e3e9ff;
+  --b: #c2480a;
+  --b-soft: #ffe8d9;
+  --on-chip: #ffffff;
+  --good: #17824a;
+  --good-soft: #d9f4e4;
+  --bad: #c92a2a;
+  --bad-soft: #fde3e3;
+  --accent: #3556d8;
+  --on-accent: #ffffff;
+  --font-display: 'Jua', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --font-body: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12162b;
+    --surface: #1c2140;
+    --fg: #eef0fb;
+    --muted: #9aa3c7;
+    --line: #2f3660;
+    --a: #8ea2ff;
+    --a-soft: #252e66;
+    --b: #ffa062;
+    --b-soft: #4a2d1c;
+    --on-chip: #12162b;
+    --good: #5ad48a;
+    --good-soft: #1b3d2b;
+    --bad: #ff7b7b;
+    --bad-soft: #4a2020;
+    --accent: #8ea2ff;
+    --on-accent: #12162b;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #12162b;
+  --surface: #1c2140;
+  --fg: #eef0fb;
+  --muted: #9aa3c7;
+  --line: #2f3660;
+  --a: #8ea2ff;
+  --a-soft: #252e66;
+  --b: #ffa062;
+  --b-soft: #4a2d1c;
+  --on-chip: #12162b;
+  --good: #5ad48a;
+  --good-soft: #1b3d2b;
+  --bad: #ff7b7b;
+  --bad-soft: #4a2020;
+  --accent: #8ea2ff;
+  --on-accent: #12162b;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.app { max-width: 860px; margin: 0 auto; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--font-display); font-weight: 400; text-wrap: balance; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+
+/* 버튼 */
+.btn {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  min-height: 54px;
+  padding: 0.7rem 1.8rem;
+  border: 0;
+  border-radius: 14px;
+  background: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+.btn.ghost { background: transparent; color: var(--fg); border: 2px solid var(--line); }
+.linkbtn {
+  background: none; border: 0; padding: 6px 0; cursor: pointer;
+  color: var(--muted); text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* 칩 */
+.chip {
+  width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  display: inline-grid; place-items: center; flex: none;
+  font-family: var(--font-display); font-size: 1.15rem; color: var(--on-chip);
+}
+.chip.a { background: var(--a); }
+.chip.b { background: var(--b); }
+
+/* 시작 화면 */
+.start { display: grid; gap: 22px; padding-top: 8px; }
+.hero-vs { display: flex; align-items: center; gap: 10px; }
+.hero-vs .vs-mini { font-family: var(--font-display); color: var(--muted); }
+.hero-vs .chip { width: 3rem; height: 3rem; font-size: 1.5rem; }
+.start h1 { font-size: clamp(2.4rem, 9vw, 3.6rem); line-height: 1.1; }
+.start .lead { font-size: 1.1rem; max-width: 34em; color: var(--muted); }
+.levels { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.levels legend { padding: 0; margin-bottom: 8px; font-weight: 700; }
+.levels label { position: relative; display: block; cursor: pointer; }
+.levels input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.levels .opt {
+  display: block; height: 100%; padding: 12px 12px 14px;
+  border: 2px solid var(--line); border-radius: 16px; background: var(--surface);
+}
+.levels .opt strong { display: block; font-family: var(--font-display); font-weight: 400; font-size: 1.3rem; }
+.levels .opt small { display: block; color: var(--muted); font-size: 0.85rem; line-height: 1.35; }
+.levels input:checked + .opt { border-color: var(--accent); background: var(--a-soft); }
+.levels input:focus-visible + .opt { outline: 3px solid var(--accent); outline-offset: 3px; }
+.start-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.best { color: var(--muted); font-variant-numeric: tabular-nums; }
+.explain { background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 12px 16px; }
+.explain summary { cursor: pointer; font-weight: 700; }
+.explain p { margin-top: 8px; color: var(--muted); }
+.classroom { font-size: 0.9rem; color: var(--muted); }
+
+/* 게임 화면 */
+.hud { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; font-variant-numeric: tabular-nums; }
+.hud .round { font-family: var(--font-display); font-size: 1.4rem; }
+.hud .stats { color: var(--muted); }
+.hud .stats b { color: var(--fg); }
+.prog { display: grid; grid-template-columns: repeat(15, 1fr); gap: 3px; margin: 10px 0 18px; }
+.prog span { height: 8px; border-radius: 4px; background: var(--line); }
+.prog .good { background: var(--good); }
+.prog .bad { background: var(--bad); }
+.prog .now { background: var(--accent); }
+.prompt { font-size: clamp(1.5rem, 5.5vw, 2.1rem); line-height: 1.25; margin-bottom: 18px; }
+
+.cards { display: grid; grid-template-columns: minmax(0, 1fr); }
+.card {
+  position: relative; display: flex; flex-direction: column; gap: 8px;
+  min-width: 0; text-align: left; cursor: pointer;
+  color: var(--fg);
+  padding: 14px 16px 16px;
+  border: 3px solid transparent; border-radius: 22px;
+}
+.card:disabled { color: var(--fg); cursor: default; }
+.card.a { background: var(--a-soft); }
+.card.b { background: var(--b-soft); }
+.card .top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 2.2rem; }
+.card .badge {
+  font-weight: 700; font-size: 0.9rem; padding: 2px 10px; border-radius: 999px;
+  background: var(--surface);
+}
+.card .badge.good { color: var(--good); }
+.card .badge.bad { color: var(--bad); }
+.card .icons { display: block; font-size: 2.1rem; line-height: 1.25; letter-spacing: 0.08em; }
+.card .desc { display: block; font-size: 1.05rem; line-height: 1.55; }
+.card .desc b { font-family: var(--font-display); font-weight: 400; font-size: 1.25em; }
+.card .result { display: block; margin-top: auto; padding-top: 10px; border-top: 2px dashed var(--line); }
+.card .num { display: block; font-family: var(--font-display); font-size: 2.4rem; line-height: 1.1; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card .num small { font-size: 1rem; margin-left: 4px; }
+.card.revealed .num { color: var(--fg); }
+.card .calc { display: block; min-height: 1.5em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card .tip { display: block; font-size: 0.9rem; color: var(--muted); margin-top: 2px; }
+.card.correct { border-color: var(--good); background: var(--good-soft); }
+.card.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.vs {
+  justify-self: center; z-index: 1;
+  width: 46px; height: 46px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--fg); color: var(--bg);
+  font-family: var(--font-display); font-size: 1.05rem;
+  margin-block: -14px;
+}
+.feedback { margin-top: 18px; min-height: 60px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.msg { font-family: var(--font-display); font-size: 1.4rem; line-height: 1.3; }
+.msg.idle { font-family: var(--font-body); font-size: 1rem; color: var(--muted); }
+.msg.good { color: var(--good); }
+.msg.bad { color: var(--bad); }
+.quit { margin-top: 14px; }
+
+@media (min-width: 700px) {
+  .cards { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: stretch; }
+  .vs { align-self: center; margin-block: 0; margin-inline: -23px; }
+  .card { padding: 18px 22px 20px; }
+  .card .icons { font-size: 2.6rem; }
+  .card .desc { font-size: 1.15rem; }
+}
+@media (hover: hover) {
+  .card:not(:disabled):hover { border-color: var(--accent); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .card { transition: border-color 0.15s, background-color 0.2s; }
+  .card.correct { animation: pop 0.35s ease; }
+  .card.wrong { animation: shake 0.3s ease; }
+  @keyframes pop { 50% { transform: scale(1.025); } }
+  @keyframes shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+}
+
+/* 결과 화면 */
+.end { display: grid; gap: 20px; padding-top: 8px; }
+.end h2 { font-size: clamp(2rem, 8vw, 3rem); line-height: 1.15; }
+.end .big { font-family: var(--font-display); font-size: clamp(3rem, 14vw, 5rem); line-height: 1; font-variant-numeric: tabular-nums; }
+.end .big small { font-size: 0.4em; color: var(--muted); margin-left: 6px; }
+.end .end-msg { font-family: var(--font-display); font-size: clamp(1.4rem, 5.5vw, 2rem); line-height: 1.3; text-wrap: balance; }
+.end.perfect h2, .end.perfect .end-msg { color: var(--good); }
+.end .meta { color: var(--muted); font-variant-numeric: tabular-nums; }
+.end .meta b { color: var(--fg); }
+.end-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.review { background: var(--surface); border: 2px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+.review h3 { font-size: 1.05rem; margin-bottom: 8px; font-family: var(--font-body); font-weight: 700; }
+.review ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.review li { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.review li .vsrow { color: var(--muted); font-size: 0.92rem; }
+.review li .ans { font-weight: 700; color: var(--good); }
+
+/* 이름 입력과 랭킹 */
+.namebox { display: grid; gap: 6px; max-width: 24rem; }
+.namebox label { font-weight: 700; }
+.namebox input {
+  font: inherit; font-size: 1.1rem; width: 100%; min-height: 52px; padding: 0 14px;
+  border: 2px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--fg);
+}
+.namebox small { color: var(--muted); }
+.rank { display: grid; gap: 16px; padding-top: 8px; }
+.rank h2 { font-size: clamp(2rem, 8vw, 3rem); line-height: 1.15; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tab {
+  font-family: var(--font-display); font-size: 1.15rem; min-height: 46px; padding: 0 22px;
+  border: 2px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--fg); cursor: pointer;
+}
+.tab[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.rank-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.rank-list li {
+  display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  padding: 10px 12px; border-radius: 12px; background: var(--bg); font-variant-numeric: tabular-nums;
+}
+.rank-list .no { font-family: var(--font-display); font-size: 1.3rem; text-align: center; color: var(--muted); }
+.rank-list li:nth-child(-n+3) .no { color: var(--accent); }
+.rank-list .nm { font-weight: 700; overflow-wrap: anywhere; }
+.rank-list .sc { font-family: var(--font-display); font-size: 1.2rem; }
+.rank-list .ct { color: var(--muted); font-size: 0.9rem; min-width: 3.2rem; text-align: right; }
+.rank-list li.me { box-shadow: inset 0 0 0 3px var(--accent); }
+.rank-empty { color: var(--muted); }
+.rank-me { font-family: var(--font-display); font-size: 1.3rem; line-height: 1.3; margin-bottom: 10px; text-wrap: balance; }
+.rank-note { color: var(--muted); font-size: 0.9rem; }
+.rank-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+</style>
+</head>
+<body>
+<main class="app">
+  <section id="screen-start" class="start">
+    <div class="hero-vs" aria-hidden="true"><span class="chip a">A</span><span class="vs-mini">VS</span><span class="chip b">B</span></div>
+    <h1>경우의 수 마스터하기</h1>
+    <p class="lead">두 장의 카드를 비교해서 경우의 수가 더 많은 쪽을 골라요. 15문제를 풀면 끝나고, 연속으로 맞히면 보너스 점수를 받아요.</p>
+
+    <div class="namebox">
+      <label for="name-input">이름</label>
+      <input type="text" id="name-input" maxlength="8" placeholder="플레이어" autocomplete="off" enterkeyhint="go">
+      <small>랭킹에 이 이름으로 올라가요. 8글자까지 쓸 수 있어요.</small>
+    </div>
+
+    <fieldset class="levels">
+      <legend>난이도</legend>
+      <label><input type="radio" name="level" value="easy" checked><span class="opt"><strong>쉬움</strong><small>더하기, 곱하기</small></span></label>
+      <label><input type="radio" name="level" value="normal"><span class="opt"><strong>보통</strong><small>동전, 주사위, 줄 세우기</small></span></label>
+      <label><input type="radio" name="level" value="hard"><span class="opt"><strong>도전</strong><small>수가 커지고 대표 뽑기도 나와요</small></span></label>
+    </fieldset>
+
+    <div class="start-actions">
+      <button type="button" class="btn" id="start-btn">시작하기</button>
+      <button type="button" class="btn ghost" id="rank-btn">랭킹 보기</button>
+      <span class="best" id="best-line"></span>
+    </div>
+
+    <details class="explain">
+      <summary>경우의 수가 뭐예요?</summary>
+      <p>어떤 일이 일어날 수 있는 방법의 가짓수예요. 두 가지 일이 함께 일어나면 곱하고, 둘 중 하나만 일어나면 더해요. 예를 들어 티셔츠 3벌과 바지 4벌로 입는 방법은 3 × 4 = 12가지, 버스 3개와 지하철 4개 중 하나로 가는 방법은 3 + 4 = 7가지예요.</p>
+    </details>
+    <p class="classroom">수업에서는 태블릿이나 교실 화면 하나로 돌아가며 이름을 적고 도전해 보세요. 랭킹은 그 기기에 저장돼요. 카드를 누르면 계산식이 바로 나와서 풀이 시간으로 이어가기 좋아요.</p>
+  </section>
+
+  <section id="screen-play" hidden>
+    <div class="hud">
+      <span class="round" id="hud-round"></span>
+      <span class="stats">점수 <b id="hud-score">0</b> · 연속 <b id="hud-streak">0</b></span>
+    </div>
+    <div class="prog" id="prog" aria-hidden="true"></div>
+    <h2 class="prompt">경우의 수가 더 많은 카드는?</h2>
+    <div class="cards" id="cards"></div>
+    <div class="feedback">
+      <p class="msg idle" id="msg" aria-live="polite"></p>
+      <button type="button" class="btn" id="next-btn" hidden>다음 문제</button>
+    </div>
+    <div class="quit"><button type="button" class="linkbtn" id="quit-btn">처음으로</button></div>
+  </section>
+
+  <section id="screen-rank" class="rank" hidden>
+    <h2>랭킹</h2>
+    <div class="tabs" id="rank-tabs">
+      <button type="button" class="tab" data-k="easy" aria-pressed="true">쉬움</button>
+      <button type="button" class="tab" data-k="normal" aria-pressed="false">보통</button>
+      <button type="button" class="tab" data-k="hard" aria-pressed="false">도전</button>
+    </div>
+    <div class="review"><div id="rank-box"></div></div>
+    <p class="rank-note">랭킹은 지금 쓰는 기기와 브라우저에만 저장돼요. 난이도마다 점수가 높은 10명까지 보여요.</p>
+    <div class="rank-actions">
+      <button type="button" class="btn" id="rank-back">돌아가기</button>
+      <button type="button" class="linkbtn" id="rank-clear">랭킹 모두 지우기</button>
+    </div>
+  </section>
+
+  <section id="screen-end" class="end" hidden>
+    <h2 id="end-title"></h2>
+    <div class="big" id="end-big"></div>
+    <p class="end-msg" id="end-msg"></p>
+    <p class="meta" id="end-meta"></p>
+    <div class="end-actions">
+      <button type="button" class="btn" id="again-btn">한 번 더</button>
+      <button type="button" class="btn ghost" id="menu-btn">난이도 바꾸기</button>
+    </div>
+    <div class="review" id="end-rank">
+      <h3>랭킹</h3>
+      <p class="rank-me" id="end-rankmsg"></p>
+      <div id="end-rank-box"></div>
+    </div>
+    <div class="review" id="review"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var ROUNDS = 15;
+  var $ = function (id) { return document.getElementById(id); };
+  var rnd = function (r) { return Math.floor(Math.random() * (r[1] - r[0] + 1)) + r[0]; };
+  var pick = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+  var fact = function (n) { return n <= 1 ? 1 : n * fact(n - 1); };
+  var repeat = function (s, n) { return new Array(n + 1).join(s); };
+
+  var store = {
+    get: function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+
+  /* 문제 유형. 각 유형은 카드 하나에 들어갈 상황, 정답 값, 계산식, 한 줄 설명을 만든다 */
+  var PROD = [
+    { icons: '👕 👖', a: '티셔츠', au: '벌', b: '바지', bu: '벌', tail: '하나씩 골라 입기' },
+    { icons: '🍨 🍫', a: '아이스크림 맛', au: '가지', b: '토핑', bu: '가지', tail: '하나씩 골라 주문하기' },
+    { icons: '🍔 🥤', a: '메뉴', au: '가지', b: '음료', bu: '가지', tail: '하나씩 골라 세트 만들기' },
+    { icons: '🧢 👟', a: '모자', au: '개', b: '신발', bu: '켤레', tail: '하나씩 골라 꾸미기' },
+    { icons: '🍕 🧀', a: '피자 맛', au: '가지', b: '치즈 종류', bu: '가지', tail: '하나씩 골라 주문하기' },
+    { icons: '🥪 🥬', a: '빵', au: '가지', b: '속재료', bu: '가지', tail: '하나씩 골라 샌드위치 만들기' },
+    { icons: '📱 ✨', a: '휴대폰 케이스', au: '개', b: '스티커', bu: '장', tail: '하나씩 골라 꾸미기' },
+    { icons: '🎨 ✏️', a: '도화지 색', au: '가지', b: '펜 색', bu: '가지', tail: '하나씩 골라 그림 그리기' },
+    { icons: '🎒 🔑', a: '가방', au: '개', b: '열쇠고리', bu: '개', tail: '하나씩 골라 짝 맞추기' }
+  ];
+  var SUM = [
+    { icons: '🚌 🚇', a: '버스 노선', au: '개', b: '지하철 노선', bu: '개', tail: '중 하나로 학교 가기' },
+    { icons: '📕 📘', a: '동화책', au: '권', b: '만화책', bu: '권', tail: '중 한 권 고르기' },
+    { icons: '🍎 🍐', a: '사과', au: '개', b: '배', bu: '개', tail: '중 한 개 고르기' },
+    { icons: '⚽ 🏀', a: '방과후 수업', au: '개', b: '동아리', bu: '개', tail: '중 하나 고르기' },
+    { icons: '🖊️ ✏️', a: '볼펜', au: '자루', b: '연필', bu: '자루', tail: '중 한 자루 고르기' },
+    { icons: '🔴 🔵', a: '빨간 공', au: '개', b: '파란 공', bu: '개', tail: '중 한 개 꺼내기' },
+    { icons: '🍚 🍝', a: '한식 메뉴', au: '가지', b: '양식 메뉴', bu: '가지', tail: '중 하나 고르기' },
+    { icons: '🐶 🐱', a: '강아지', au: '마리', b: '고양이', bu: '마리', tail: '중 한 마리 입양하기' }
+  ];
+  var THREE = [
+    { icons: '👕 👖 👟', a: '상의', au: '벌', b: '하의', bu: '벌', c: '신발', cu: '켤레', tail: '하나씩 골라 입기' },
+    { icons: '🍔 🥤 🍟', a: '햄버거', au: '가지', b: '음료', bu: '가지', c: '사이드', cu: '가지', tail: '하나씩 골라 세트 만들기' },
+    { icons: '🍨 🍫 🍓', a: '아이스크림 맛', au: '가지', b: '토핑', bu: '가지', c: '소스', cu: '가지', tail: '하나씩 골라 주문하기' }
+  ];
+  var PAIRS = [
+    { icons: '🙋 🙋', fmt: function (n) { return '<b>' + n + '명</b> 중 대표 <b>2명</b> 뽑기<br>(순서는 상관없어요)'; } },
+    { icons: '🤝 🤝', fmt: function (n) { return '<b>' + n + '명</b>이 모두 한 번씩<br>서로 악수하기'; } },
+    { icons: '⚽ ⚽', fmt: function (n) { return '축구팀 <b>' + n + '팀</b>이 서로 한 번씩<br>경기하는 리그전'; } },
+    { icons: '📞 📞', fmt: function (n) { return '<b>' + n + '명</b>이 서로 한 번씩<br>통화하기'; } }
+  ];
+
+  var cat = function (t, a, b) {
+    return t.a + ' <b>' + a + t.au + '</b>, ' + t.b + ' <b>' + b + t.bu + '</b><br>' + t.tail;
+  };
+  /* base를 n번 곱하는 계산식. n이 1이면 식 없이 base만 보여 준다 */
+  var pw = function (base, n) {
+    return n === 1 ? String(base) : repeat(base + ' × ', n - 1) + base + ' = ' + Math.pow(base, n);
+  };
+
+  var TEMPLATES = [
+    { id: 'prod', make: function (p) {
+      var t = pick(PROD), a = rnd(p.m), b = rnd(p.m);
+      return { icons: t.icons, html: cat(t, a, b), value: a * b, calc: a + ' × ' + b + ' = ' + a * b,
+        tip: '앞에서 고른 것마다 뒤에서 고를 수 있어서 곱해요.' };
+    } },
+    { id: 'sum', make: function (p) {
+      var t = pick(SUM), a = rnd(p.s), b = rnd(p.s);
+      return { icons: t.icons, html: cat(t, a, b), value: a + b, calc: a + ' + ' + b + ' = ' + (a + b),
+        tip: '둘 중 하나만 고르니까 더해요.' };
+    } },
+    { id: 'prod3', make: function (p) {
+      var t = pick(THREE), a = rnd(p.t), b = rnd(p.t), c = rnd(p.t), v = a * b * c;
+      return { icons: t.icons,
+        html: t.a + ' <b>' + a + t.au + '</b>, ' + t.b + ' <b>' + b + t.bu + '</b>, ' + t.c + ' <b>' + c + t.cu + '</b><br>' + t.tail,
+        value: v, calc: a + ' × ' + b + ' × ' + c + ' = ' + v, tip: '세 가지를 차례로 고르니까 모두 곱해요.' };
+    } },
+    { id: 'route2', make: function (p) {
+      var a = rnd(p.rt), b = rnd(p.rt), c = rnd(p.rc), v = a * b + c;
+      return { icons: '🏠 📚 🏫',
+        html: '집에서 학교까지 가는 길<br>도서관을 거치는 길: 집→도서관 <b>' + a + '가지</b>, 도서관→학교 <b>' + b + '가지</b><br>바로 가는 길 <b>' + c + '가지</b>',
+        value: v, calc: a + ' × ' + b + ' + ' + c + ' = ' + v, tip: '거쳐 가는 길은 곱하고, 바로 가는 길은 마지막에 더해요.' };
+    } },
+    { id: 'dice1', make: function () {
+      return { icons: '🎲', html: '주사위 <b>1개</b>를 던졌을 때<br>나오는 눈',
+        value: 6, calc: '1, 2, 3, 4, 5, 6 → 6', tip: '나올 수 있는 눈은 6가지예요.' };
+    } },
+    { id: 'coin', make: function (p) {
+      var n = rnd(p.coin);
+      return { icons: repeat('🪙 ', n).trim(), html: '동전 <b>' + n + '개</b>를 던졌을 때<br>앞면, 뒷면이 나오는 경우',
+        value: Math.pow(2, n), calc: pw(2, n), tip: '동전 하나마다 앞, 뒤 2가지씩 곱해요.' };
+    } },
+    { id: 'dice2', make: function () {
+      return { icons: '🎲 🎲', html: '주사위 <b>2개</b>를 던졌을 때<br>나오는 눈의 경우',
+        value: 36, calc: '6 × 6 = 36', tip: '주사위 하나마다 6가지씩 곱해요.' };
+    } },
+    { id: 'dicesum', make: function (p) {
+      var s = rnd(p.ds), pairs = [], i, j, v;
+      for (i = 1; i <= 6; i++) { j = s - i; if (j >= 1 && j <= 6) pairs.push('(' + i + ',' + j + ')'); }
+      v = pairs.length;
+      return { icons: '🎲 🎲', html: '주사위 <b>2개</b>를 던져서<br>눈의 합이 <b>' + s + '</b>이 되는 경우',
+        value: v, calc: pairs.join(' ') + ' → ' + v, tip: '두 눈의 짝을 하나씩 찾아서 세어요.' };
+    } },
+    { id: 'coindice', make: function (p) {
+      var n = rnd(p.cd), v = Math.pow(2, n) * 6;
+      return { icons: repeat('🪙 ', n) + '🎲', html: '동전 <b>' + n + '개</b>와 주사위 <b>1개</b>를<br>함께 던지는 경우',
+        value: v, calc: repeat('2 × ', n) + '6 = ' + v, tip: '동전은 2가지씩, 주사위는 6가지라서 모두 곱해요.' };
+    } },
+    { id: 'rps', make: function (p) {
+      var n = rnd(p.rps);
+      return { icons: '✊ ✋ ✌️', html: '<b>' + n + '명</b>이 가위바위보를 할 때<br>낼 수 있는 경우',
+        value: Math.pow(3, n), calc: pw(3, n), tip: '한 명마다 가위, 바위, 보 3가지씩 곱해요.' };
+    } },
+    { id: 'line', make: function (p) {
+      var n = rnd(p.line), parts = [], i;
+      for (i = n; i >= 1; i--) parts.push(i);
+      return { icons: repeat('🚶 ', n).trim(), html: '<b>' + n + '명</b>을 한 줄로<br>세우는 방법',
+        value: fact(n), calc: parts.join(' × ') + ' = ' + fact(n), tip: '첫 자리는 ' + n + '명, 다음 자리는 ' + (n - 1) + '명… 차례로 줄어들며 곱해요.' };
+    } },
+    { id: 'linetog', make: function (p) {
+      var n = rnd(p.lt), parts = [], i, v = 2 * fact(n - 1);
+      for (i = n - 1; i >= 1; i--) parts.push(i);
+      return { icons: repeat('🚶 ', n).trim(), html: '<b>' + n + '명</b>을 한 줄로 세울 때<br>민수와 지아가 꼭 붙어 서기',
+        value: v, calc: parts.join(' × ') + ' × 2 = ' + v, tip: '붙어 서는 두 사람을 한 묶음으로 보고 줄을 세운 뒤, 둘이 자리를 바꾸는 2가지를 곱해요.' };
+    } },
+    { id: 'pairs', make: function (p) {
+      var t = pick(PAIRS), n = rnd(p.pair), v = n * (n - 1) / 2;
+      return { icons: t.icons, html: t.fmt(n), value: v, calc: n + ' × ' + (n - 1) + ' ÷ 2 = ' + v,
+        tip: '짝을 순서대로 세면 같은 짝이 두 번씩 나와서 2로 나눠요.' };
+    } },
+    { id: 'pres', make: function (p) {
+      var n = rnd(p.pr), v = n * (n - 1);
+      return { icons: '🙋 🙋', html: '<b>' + n + '명</b> 중 회장 <b>1명</b>, 부회장 <b>1명</b> 뽑기<br>(맡는 일이 달라요)',
+        value: v, calc: n + ' × ' + (n - 1) + ' = ' + v, tip: '회장을 먼저 고르고, 남은 사람 중에서 부회장을 골라서 곱해요.' };
+    } },
+    { id: 'pin', make: function (p) {
+      var n = rnd(p.pin);
+      return { icons: '🔒', html: '숫자 <b>' + n + '자리</b> 비밀번호<br>(0부터 9까지, 같은 숫자도 써도 돼요)',
+        value: Math.pow(10, n), calc: pw(10, n), tip: '자리마다 0부터 9까지 10가지씩 곱해요.' };
+    } },
+    { id: 'digits', make: function (p) {
+      var k = pick(p.dk), n = rnd(p.dn), v, calc, tip;
+      if (n < k) n = k;
+      if (k === 2) {
+        v = n * (n - 1); calc = n + ' × ' + (n - 1) + ' = ' + v;
+        tip = '십의 자리를 고르고, 남은 카드로 일의 자리를 골라서 곱해요.';
+      } else {
+        v = n * (n - 1) * (n - 2); calc = n + ' × ' + (n - 1) + ' × ' + (n - 2) + ' = ' + v;
+        tip = '백의 자리부터 차례로 하나씩 줄어들며 곱해요.';
+      }
+      return { icons: '🔢', html: '숫자 카드 <b>1부터 ' + n + '까지 ' + n + '장</b> 중<br><b>' + k + '장</b>을 뽑아 ' + k + '자리 수 만들기<br>(같은 카드는 한 번만)',
+        value: v, calc: calc, tip: tip };
+    } },
+    { id: 'paint', make: function (p) {
+      var n = rnd(p.pn), k = rnd(p.pk);
+      return { icons: '🎨', html: '칸 <b>' + n + '개</b>를 색 <b>' + k + '가지</b>로 칠하기<br>(같은 색을 여러 번 써도 돼요)',
+        value: Math.pow(k, n), calc: pw(k, n), tip: '칸마다 ' + k + '가지 색을 고를 수 있어서 곱해요.' };
+    } },
+    { id: 'headtail', make: function (p) {
+      var n = rnd(p.hn), k = pick([1, 2]), v = k === 1 ? n : n * (n - 1) / 2;
+      return { icons: repeat('🪙 ', n).trim(), html: '동전 <b>' + n + '개</b>를 던질 때<br>앞면이 정확히 <b>' + k + '개</b> 나오는 경우',
+        value: v, calc: k === 1 ? '앞면이 될 동전 1개를 고르기 → ' + v : n + ' × ' + (n - 1) + ' ÷ 2 = ' + v,
+        tip: '어느 동전이 앞면인지 고르는 방법을 세요.' };
+    } }
+  ];
+
+  var LEVELS = {
+    easy: { name: '쉬움', pool: ['prod', 'sum', 'dice1', 'coin', 'rps'],
+      p: { m: [2, 5], s: [3, 9], coin: [1, 3], rps: [1, 2] } },
+    normal: { name: '보통',
+      pool: ['prod', 'sum', 'prod3', 'route2', 'dice1', 'coin', 'dice2', 'dicesum', 'coindice', 'rps', 'line', 'pairs', 'pres', 'pin', 'paint', 'digits'],
+      p: { m: [3, 7], s: [4, 12], t: [2, 4], rt: [2, 4], rc: [1, 5], coin: [2, 4], ds: [3, 11], cd: [1, 3], rps: [2, 3],
+        line: [3, 4], pair: [4, 8], pr: [3, 6], pin: [2, 3], dn: [3, 6], dk: [2], pn: [2, 3], pk: [2, 4] } },
+    hard: { name: '도전',
+      pool: ['prod', 'sum', 'prod3', 'route2', 'coin', 'dice2', 'dicesum', 'coindice', 'rps', 'line', 'linetog', 'pairs', 'pres', 'pin', 'digits', 'paint', 'headtail'],
+      p: { m: [4, 9], s: [6, 15], t: [3, 5], rt: [2, 5], rc: [2, 6], coin: [3, 6], ds: [2, 12], cd: [2, 4], rps: [3, 4],
+        line: [4, 5], lt: [3, 5], pair: [5, 10], pr: [4, 8], pin: [3, 4], dn: [4, 7], dk: [2, 3], pn: [3, 4], pk: [3, 5], hn: [4, 6] } }
+  };
+
+  /* 아직 덜 나온 유형이 더 잘 뽑히게 해서 한 판 안에서 문제가 골고루 섞인다 */
+  function wpick(pool, tc, pen) {
+    var w = pool.map(function (t) { return 1 / (1 + (tc[t.id] || 0) * 1.5 + (pen[t.id] || 0) * 3); });
+    var sum = w.reduce(function (x, y) { return x + y; }, 0);
+    var r = Math.random() * sum;
+    for (var i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
+    return pool[pool.length - 1];
+  }
+
+  /* used: 이번 게임에서 이미 나온 카드, avoid: 지난 게임에서 나온 카드. 최대한 겹치지 않게 뽑는다 */
+  function makeRound(level, used, avoid, tc) {
+    var pool = TEMPLATES.filter(function (t) { return level.pool.indexOf(t.id) !== -1; });
+    var tries = 0, pen = {};
+    while (true) {
+      tries++;
+      var t1 = wpick(pool, tc, pen), t2 = wpick(pool, tc, pen);
+      if (tries < 20 && t1.id === t2.id) continue;
+      var a = t1.make(level.p), b = t2.make(level.p);
+      if (a.value === b.value || a.html === b.html) continue;
+      if (tries < 300 && (used[a.html] || used[b.html])) {
+        if (used[a.html]) pen[t1.id] = (pen[t1.id] || 0) + 1;
+        if (used[b.html]) pen[t2.id] = (pen[t2.id] || 0) + 1;
+        continue;
+      }
+      if (tries < 150 && (avoid[a.html] || avoid[b.html])) continue;
+      a.tid = t1.id;
+      b.tid = t2.id;
+      return [a, b];
+    }
+  }
+
+  var state = { levelKey: 'easy', i: 0, score: 0, streak: 0, correct: 0, rounds: [], locked: false, history: [] };
+
+  function show(name) {
+    ['start', 'play', 'end', 'rank'].forEach(function (s) { $('screen-' + s).hidden = (s !== name); });
+    window.scrollTo(0, 0);
+  }
+
+  function selectedLevel() {
+    var el = document.querySelector('input[name="level"]:checked');
+    return el ? el.value : 'easy';
+  }
+
+  function bestKey(k) { return 'cases-best-' + k; }
+
+  function updateBestLine() {
+    var k = selectedLevel();
+    var b = parseInt(store.get(bestKey(k)) || '0', 10);
+    $('best-line').textContent = b > 0 ? LEVELS[k].name + ' 최고 점수 ' + b + '점' : '아직 기록이 없어요';
+  }
+
+  function cardHTML(q, idx) {
+    var k = idx ? 'b' : 'a';
+    var letter = idx ? 'B' : 'A';
+    return '<button type="button" class="card ' + k + '" data-i="' + idx + '">' +
+      '<span class="top"><span class="chip ' + k + '">' + letter + '</span><span class="badge" hidden></span></span>' +
+      '<span class="icons" aria-hidden="true">' + q.icons + '</span>' +
+      '<span class="desc">' + q.html + '</span>' +
+      '<span class="result"><span class="num">?</span><span class="calc">&nbsp;</span><span class="tip" hidden></span></span>' +
+      '</button>';
+  }
+
+  function renderProgress() {
+    var html = '';
+    for (var n = 0; n < ROUNDS; n++) {
+      var cls = '';
+      if (n < state.history.length) cls = state.history[n].ok ? 'good' : 'bad';
+      else if (n === state.i) cls = 'now';
+      html += '<span class="' + cls + '"></span>';
+    }
+    $('prog').innerHTML = html;
+  }
+
+  function renderHud() {
+    $('hud-round').textContent = (state.i + 1) + ' / ' + ROUNDS + ' 문제';
+    $('hud-score').textContent = state.score;
+    $('hud-streak').textContent = state.streak;
+  }
+
+  function renderRound() {
+    var r = state.rounds[state.i];
+    state.locked = false;
+    $('cards').innerHTML = cardHTML(r[0], 0) + '<div class="vs" aria-hidden="true">VS</div>' + cardHTML(r[1], 1);
+    var msg = $('msg');
+    msg.className = 'msg idle';
+    msg.textContent = '카드를 눌러 고르세요. 키보드는 1, 2 또는 좌우 화살표예요.';
+    $('next-btn').hidden = true;
+    renderHud();
+    renderProgress();
+  }
+
+  function startGame(levelKey) {
+    var level = LEVELS[levelKey];
+    state = { levelKey: levelKey, i: 0, score: 0, streak: 0, correct: 0, rounds: [], locked: false, history: [], name: readName() };
+    var used = {}, avoid = {}, tc = {};
+    try {
+      JSON.parse(store.get('cases-last-' + levelKey) || '[]').forEach(function (k) { avoid[k] = true; });
+    } catch (e) {}
+    for (var n = 0; n < ROUNDS; n++) {
+      var rd = makeRound(level, used, avoid, tc);
+      tc[rd[0].tid] = (tc[rd[0].tid] || 0) + 1;
+      tc[rd[1].tid] = (tc[rd[1].tid] || 0) + 1;
+      used[rd[0].html] = true;
+      used[rd[1].html] = true;
+      state.rounds.push(rd);
+    }
+    store.set('cases-last-' + levelKey, JSON.stringify(Object.keys(used)));
+    show('play');
+    renderRound();
+  }
+
+  function choose(idx) {
+    if (state.locked) return;
+    state.locked = true;
+    var r = state.rounds[state.i];
+    var answer = r[0].value > r[1].value ? 0 : 1;
+    var ok = idx === answer;
+    var letters = ['A', 'B'];
+
+    if (ok) {
+      state.streak++;
+      state.correct++;
+      state.score += 10 + (state.streak >= 3 ? 5 : 0);
+    } else {
+      state.streak = 0;
+    }
+    state.history.push({ ok: ok, a: r[0], b: r[1], answer: answer });
+
+    var cards = $('cards').querySelectorAll('.card');
+    cards.forEach(function (card, n) {
+      var q = r[n];
+      card.disabled = true;
+      card.classList.add('revealed');
+      card.querySelector('.num').innerHTML = q.value + '<small>가지</small>';
+      card.querySelector('.calc').textContent = q.calc;
+      var tip = card.querySelector('.tip');
+      tip.textContent = q.tip;
+      tip.hidden = false;
+      var badge = card.querySelector('.badge');
+      if (n === answer) {
+        card.classList.add('correct');
+        badge.textContent = '✓ 더 많아요';
+        badge.className = 'badge good';
+        badge.hidden = false;
+      } else if (n === idx) {
+        card.classList.add('wrong');
+        badge.textContent = '✕ 내 선택';
+        badge.className = 'badge bad';
+        badge.hidden = false;
+      }
+    });
+
+    var msg = $('msg');
+    if (ok) {
+      msg.className = 'msg good';
+      msg.textContent = state.streak >= 3 ? '정답! ' + state.streak + '연속이에요!' : '정답이에요!';
+    } else {
+      msg.className = 'msg bad';
+      msg.textContent = '아쉬워요. ' + letters[answer] + ' 카드가 더 많아요.';
+    }
+    renderHud();
+    renderProgress();
+
+    var next = $('next-btn');
+    next.textContent = state.i === ROUNDS - 1 ? '결과 보기' : '다음 문제';
+    next.hidden = false;
+    next.focus({ preventScroll: true });
+  }
+
+  function nextStep() {
+    if (state.i >= ROUNDS - 1) { finish(); return; }
+    state.i++;
+    renderRound();
+    window.scrollTo(0, 0);
+  }
+
+  function finish() {
+    var c = state.correct;
+    var perfect = c === ROUNDS;
+    $('screen-end').classList.toggle('perfect', perfect);
+    if (perfect) {
+      $('end-title').textContent = '축하합니다! 다 맞추셨네요!';
+      $('end-msg').textContent = '플레이어님은 경우의 수 초고수입니다';
+      $('again-btn').textContent = '한 번 더';
+      $('menu-btn').textContent = '난이도 바꾸기';
+    } else {
+      $('end-title').textContent = ROUNDS + '문제 중 ' + c + '문제를 맞히셨어요';
+      $('end-msg').textContent = '다시 도전하시겠습니까?';
+      $('again-btn').textContent = '다시 도전';
+      $('menu-btn').textContent = '그만하기';
+    }
+    $('end-big').innerHTML = c + '<small>/ ' + ROUNDS + ' 정답</small>';
+
+    var key = bestKey(state.levelKey);
+    var prev = parseInt(store.get(key) || '0', 10);
+    var isNew = state.score > prev;
+    if (isNew) store.set(key, String(state.score));
+    var best = Math.max(prev, state.score);
+    $('end-meta').innerHTML = LEVELS[state.levelKey].name + ' · 점수 <b>' + state.score + '점</b> · 최고 점수 <b>' + best + '점</b>' + (isNew ? ' · 새 기록!' : '');
+
+    var entry = { n: state.name, s: state.score, c: state.correct, t: Date.now() };
+    var idx = addRank(state.levelKey, entry);
+    $('end-rankmsg').textContent = idx < RANK_MAX
+      ? state.name + '님은 ' + LEVELS[state.levelKey].name + ' 랭킹 ' + (idx + 1) + '위예요!'
+      : state.name + '님은 아직 10위 안에 들지 못했어요. 다시 도전해 봐요!';
+    renderRank($('end-rank-box'), state.levelKey, entry);
+
+    var wrong = state.history.filter(function (h) { return !h.ok; });
+    var rev = $('review');
+    if (!wrong.length) {
+      rev.hidden = true;
+    } else {
+      rev.hidden = false;
+      var items = wrong.map(function (h) {
+        var win = h.answer === 0 ? 'A' : 'B';
+        return '<li><span class="vsrow">A ' + h.a.calc + ' · B ' + h.b.calc + '</span><br><span class="ans">' + win + ' 카드가 더 많아요</span></li>';
+      }).join('');
+      rev.innerHTML = '<h3>틀린 문제 다시 보기</h3><ul>' + items + '</ul>';
+    }
+    show('end');
+  }
+
+  /* 랭킹: 이 기기의 브라우저에 난이도별 상위 10명을 저장한다 */
+  var RANK_KEY = 'cases-rank-v1', NAME_KEY = 'cases-name', RANK_MAX = 10;
+  var rankTab = 'easy', clearTimer = null;
+
+  function cleanName(v) {
+    var t = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 8);
+    return t || '플레이어';
+  }
+  function readName() {
+    var v = cleanName($('name-input').value);
+    store.set(NAME_KEY, v);
+    return v;
+  }
+  function loadRank() {
+    try {
+      var d = JSON.parse(store.get(RANK_KEY) || '{}');
+      return d && typeof d === 'object' ? d : {};
+    } catch (e) { return {}; }
+  }
+  function rankList(all, k) {
+    var l = all[k];
+    return Array.isArray(l) ? l.filter(function (x) { return x && typeof x.s === 'number'; }) : [];
+  }
+  function addRank(k, entry) {
+    var all = loadRank();
+    var l = rankList(all, k);
+    l.push(entry);
+    l.sort(function (a, b) { return (b.s - a.s) || (b.c - a.c) || (a.t - b.t); });
+    var idx = l.indexOf(entry);
+    all[k] = l.slice(0, RANK_MAX);
+    store.set(RANK_KEY, JSON.stringify(all));
+    return idx;
+  }
+  function cell(cls, text) {
+    var el = document.createElement('span');
+    el.className = cls;
+    el.textContent = text;
+    return el;
+  }
+  function renderRank(box, k, mine) {
+    var l = rankList(loadRank(), k);
+    box.textContent = '';
+    if (!l.length) {
+      var empty = document.createElement('p');
+      empty.className = 'rank-empty';
+      empty.textContent = '아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!';
+      box.appendChild(empty);
+      return;
+    }
+    var ol = document.createElement('ol');
+    ol.className = 'rank-list';
+    l.forEach(function (e, i) {
+      var li = document.createElement('li');
+      if (mine && e.t === mine.t && e.s === mine.s) li.className = 'me';
+      li.appendChild(cell('no', String(i + 1)));
+      li.appendChild(cell('nm', String(e.n || '플레이어')));
+      li.appendChild(cell('sc', e.s + '점'));
+      li.appendChild(cell('ct', e.c + '/' + ROUNDS));
+      ol.appendChild(li);
+    });
+    box.appendChild(ol);
+  }
+  function disarmClear() {
+    var b = $('rank-clear');
+    clearTimeout(clearTimer);
+    b.removeAttribute('data-arm');
+    b.textContent = '랭킹 모두 지우기';
+  }
+  function showRank(k) {
+    rankTab = k;
+    $('rank-tabs').querySelectorAll('.tab').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-k') === k ? 'true' : 'false');
+    });
+    renderRank($('rank-box'), k, null);
+    disarmClear();
+    show('rank');
+  }
+
+  /* 이벤트 */
+  $('start-btn').addEventListener('click', function () { startGame(selectedLevel()); });
+  document.querySelectorAll('input[name="level"]').forEach(function (el) { el.addEventListener('change', updateBestLine); });
+  $('cards').addEventListener('click', function (e) {
+    var card = e.target.closest('.card');
+    if (card) choose(parseInt(card.getAttribute('data-i'), 10));
+  });
+  $('next-btn').addEventListener('click', nextStep);
+  $('quit-btn').addEventListener('click', function () { show('start'); updateBestLine(); });
+  $('again-btn').addEventListener('click', function () { startGame(state.levelKey); });
+  $('menu-btn').addEventListener('click', function () {
+    var el = document.querySelector('input[name="level"][value="' + state.levelKey + '"]');
+    if (el) el.checked = true;
+    updateBestLine();
+    show('start');
+  });
+  document.addEventListener('keydown', function (e) {
+    if ($('screen-play').hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if (!state.locked) {
+      if (k === '1' || k === 'a' || k === 'A' || k === 'ArrowLeft') { e.preventDefault(); choose(0); }
+      else if (k === '2' || k === 'b' || k === 'B' || k === 'ArrowRight') { e.preventDefault(); choose(1); }
+    } else if ((k === 'Enter' || k === ' ') && document.activeElement && document.activeElement.tagName !== 'BUTTON') {
+      e.preventDefault();
+      nextStep();
+    }
+  });
+
+  $('rank-btn').addEventListener('click', function () { showRank(selectedLevel()); });
+  $('rank-tabs').addEventListener('click', function (e) {
+    var b = e.target.closest('.tab');
+    if (b) showRank(b.getAttribute('data-k'));
+  });
+  $('rank-back').addEventListener('click', function () { disarmClear(); updateBestLine(); show('start'); });
+  $('rank-clear').addEventListener('click', function () {
+    var b = $('rank-clear');
+    if (b.getAttribute('data-arm') === '1') {
+      store.set(RANK_KEY, '{}');
+      Object.keys(LEVELS).forEach(function (k) { store.set(bestKey(k), '0'); });
+      disarmClear();
+      renderRank($('rank-box'), rankTab, null);
+    } else {
+      b.setAttribute('data-arm', '1');
+      b.textContent = '정말 지울까요? 한 번 더 누르면 모두 지워져요';
+      clearTimer = setTimeout(disarmClear, 4000);
+    }
+  });
+  $('name-input').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); $('start-btn').click(); }
+  });
+
+  var savedName = store.get(NAME_KEY);
+  if (savedName) $('name-input').value = cleanName(savedName);
+  updateBestLine();
+})();
+</script>
+</body>
+</html>
